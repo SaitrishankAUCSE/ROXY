@@ -5,16 +5,16 @@ import wave
 from pathlib import Path
 
 _VOICES_DIR = Path(os.environ.get("LOCALAPPDATA", "/tmp")) / "ROXY" / "voices"
-_PIPER_MODEL = _VOICES_DIR / "en_US-lessac-medium.onnx"
-_PIPER_CONFIG = _VOICES_DIR / "en_US-lessac-medium.onnx.json"
+_PIPER_MODEL = _VOICES_DIR / "en_GB-alba-medium.onnx"
+_PIPER_CONFIG = _VOICES_DIR / "en_GB-alba-medium.onnx.json"
 
 _PIPER_MODEL_URL = (
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-    "en/en_US/lessac/medium/en_US-lessac-medium.onnx"
+    "en/en_GB/alba/medium/en_GB-alba-medium.onnx"
 )
 _PIPER_CONFIG_URL = (
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-    "en/en_US/lessac/medium/en_US-lessac-medium.onnx.json"
+    "en/en_GB/alba/medium/en_GB-alba-medium.onnx.json"
 )
 
 _LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))

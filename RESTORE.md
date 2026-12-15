@@ -19,8 +19,8 @@ Extract `roxy_project.zip` back into `C:\Users\saitr\OneDrive\Documents\roxy`.
 ```
 (Enter your `roxy_user` password when prompted.)
 
-## 4. Optional: Start ROXY automatically at Windows login
-If you want ROXY to start automatically when you sign in to Windows, run this once in PowerShell:
+## 4. Optional: Open ROXY at Windows login
+If you want ROXY (`https://roxy-b.vercel.app`) to open automatically when you sign in to Windows, run this once in an **Administrator** PowerShell:
 ```powershell
-schtasks /Create /TN "ROXY_Assistant" /TR "powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Users\saitr\OneDrive\Documents\roxy\scripts\start_roxy.ps1" /SC ONLOGON /F
+schtasks /Create /TN "ROXY_Assistant" /TR "cmd /c start https://roxy-b.vercel.app" /SC ONLOGON /F
 ```

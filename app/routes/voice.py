@@ -67,6 +67,19 @@ async def voice_talk(audio: UploadFile = File(...)):
     }
 
 
+@router.post("/wake")
+async def voice_wake(audio: UploadFile = File(...)):
+    raw = await audio.read()
+    if not raw:
+        return {"wake": False, "text": ""}
+    try:
+        text = transcribe_audio(raw).lower()
+    except Exception:
+        return {"wake": False, "text": ""}
+    matched = "wake" in text or "roxy" in text
+    return {"wake": matched, "text": text}
+
+
 @router.post("/speak")
 def voice_speak(req: SpeakRequest):
     wav_bytes = synthesize_speech(req.text.strip())

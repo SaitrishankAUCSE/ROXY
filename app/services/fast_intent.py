@@ -8,7 +8,7 @@ from app.routes.system import (
     _get_cpu_percent,
     _get_ram_percent,
 )
-from app.services.tools import create_note, find_files, read_note
+from app.services.tools import create_note, find_files, open_app, read_note
 
 
 def try_fast_intent(text: str) -> str | None:
@@ -79,5 +79,12 @@ def try_fast_intent(text: str) -> str | None:
         if content is None:
             return f"I could not find a note named {title}."
         return f"Here is your note {title}: {content}"
+
+    m_open = re.match(r"^(?:open|launch|start)\s+(.+)$", q)
+    if m_open:
+        app_name = m_open.group(1).strip()
+        opened = open_app(app_name)
+        if opened:
+            return opened
 
     return None

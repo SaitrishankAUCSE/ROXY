@@ -529,6 +529,42 @@ body {
   stroke-width: 1.2;
 }
 
+.hud-grid,
+.topbar,
+.circuit-bg,
+.orb-overlay {
+  transition: opacity 1.1s ease, transform 1.1s ease;
+}
+
+body.roxy-off .hud-col,
+body.roxy-off .voice-console,
+body.roxy-off .topbar,
+body.roxy-off .circuit-bg,
+body.roxy-off .orb-overlay,
+body.roxy-off .output-stage {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dormant-hint {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: rgba(185, 212, 240, 0.35);
+  cursor: pointer;
+  z-index: 20;
+  transition: opacity 0.6s ease;
+}
+
+body:not(.roxy-off) .dormant-hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (max-width: 980px) {
   body {
     overflow-y: auto;

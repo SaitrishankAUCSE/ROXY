@@ -19,6 +19,7 @@
   const orbCanvas = document.getElementById("orb-canvas");
   const waveCanvas = document.getElementById("wave-canvas");
   const outputStage = document.getElementById("output-stage");
+  const dormantHint = document.getElementById("dormant-hint");
   const cpuChart = document.getElementById("cpu-chart");
   const statCpu = document.getElementById("stat-cpu");
   const statRam = document.getElementById("stat-ram");
@@ -38,6 +39,7 @@
   let micStream = null;
   let mediaRecorder = null;
   let audioChunks = [];
+  let isAwake = true;
   let isHoldingMic = false;
   let wakeMode = true;
   let recognition = null;
@@ -174,7 +176,8 @@
 
       const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
       const preferred =
-        voices.find((v) => /en/i.test(v.lang) && /natural|david|mark|aria|jenny|zira/i.test(v.name)) ||
+        voices.find((v) => /en[-_]GB/i.test(v.lang) && /george|ryan|daniel|arthur|oliver|alan|male/i.test(v.name)) ||
+        voices.find((v) => /en[-_]GB/i.test(v.lang)) ||
         voices.find((v) => /en/i.test(v.lang));
       if (preferred) utterance.voice = preferred;
 
@@ -365,7 +368,9 @@
     const rec = new SpeechRec();
     rec.lang = "en-US";
     rec.interimResults = true;
-    rec.continuous = false;
+    rec.continuous = true;
+
+    let lastSentAt = 0;
 
     rec.onstart = () => {
       isRecognizing = true;
@@ -382,29 +387,60 @@
       if (!clean) return;
 
       const lower = clean.toLowerCase();
-      if (lower.includes("hey roxy") || lower.startsWith("roxy")) {
-        const command = clean.replace(/^(hey\s+)?roxy[,:\s]*/i, "").trim();
-        orb?.setState("wake");
-        consoleCaption.textContent = command || 'Yes? Listening...';
-        if (isFinal) {
+      if (!isAwake) {
+        if (dormantHint) dormantHint.textContent = `Heard: "${clean}"`;
+        const hasName = lower.includes("roxy") || lower.includes("rocky") || lower.includes("roxie");
+        if (lower.includes("wake up") || (hasName && lower.includes("wake"))) {
+          try {
+            rec.stop();
+          } catch {}
+          triggerWakeUp();
+        }
+        return;
+      }
+
+      // While speaking, ignore self-echo
+      if (orb?.getState() === "speaking" || orb?.getState() === "thinking") return;
+
+      const hasWake = lower.includes("hey roxy") || lower.startsWith("roxy");
+      const command = hasWake
+        ? clean.replace(/^(?:hey\s+)?roxy[,:\s]*/i, "").trim()
+        : clean;
+
+      if (hasWake) {
+        orb?.setState("listening");
+        consoleCaption.textContent = command || "Listening...";
+      } else if (orb?.getState() === "listening") {
+        consoleCaption.textContent = clean;
+      }
+
+      if (isFinal && command && (hasWake || orb?.getState() === "listening")) {
+        const now = Date.now();
+        if (now - lastSentAt < 1200) return;
+        lastSentAt = now;
+        try {
           rec.stop();
-          if (command) {
-            sendTypedToRoxy(command);
-          } else {
-            orb?.setState("listening");
-          }
+        } catch {}
+        if (command.toLowerCase().includes("wake up")) {
+          triggerWakeUp();
+        } else {
+          sendTypedToRoxy(command);
         }
       }
     };
 
-    rec.onerror = () => {
+    rec.onerror = (e) => {
       isRecognizing = false;
+      if (!isAwake && dormantHint && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+        dormantHint.textContent = 'Click anywhere once to enable mic, then say "Hey ROXY, wake up"';
+      }
     };
 
     rec.onend = () => {
       isRecognizing = false;
-      if (wakeMode && orb?.getState() === "standby") {
-        setTimeout(startWakeLoop, 300);
+      const st = orb?.getState();
+      if (wakeMode && !isHoldingMic && st !== "speaking" && st !== "thinking") {
+        setTimeout(startWakeLoop, 350);
       }
     };
 
@@ -422,7 +458,11 @@
     if (isRecognizing) return;
     try {
       recognition.start();
-    } catch {}
+    } catch {
+      if (!isAwake && dormantHint) {
+        dormantHint.textContent = 'Click anywhere once to enable mic & audio';
+      }
+    }
   }
 
   async function checkApiHealth() {
@@ -634,9 +674,85 @@
     } catch {}
   });
 
+  async function triggerWakeUp() {
+    if (isAwake) return;
+    isAwake = true;
+    document.body.classList.remove("roxy-off");
+    orb?.wakeUp();
+    await initMic();
+    setTimeout(async () => {
+      const greeting = "Hi Bannu";
+      consoleCaption.textContent = greeting;
+      showElasticOutput(greeting, "ROXY is online.");
+      await speakReply(greeting);
+      if (orb?.getState() !== "standby") orb?.setState("standby");
+      startWakeLoop();
+    }, 900);
+  }
+
+  let localWakeTimer = null;
+
+  async function startLocalWakeMonitor() {
+    if (isAwake || !micStream) return;
+    if (localWakeTimer) return;
+
+    const loop = () => {
+      if (isAwake || !micStream) {
+        localWakeTimer = null;
+        return;
+      }
+      const rec = new MediaRecorder(micStream);
+      const chunks = [];
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      rec.onstop = async () => {
+        if (isAwake) return;
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        if (blob.size > 400) {
+          const fd = new FormData();
+          fd.append("audio", blob, "wake.webm");
+          try {
+            const res = await fetch("/api/voice/wake", { method: "POST", body: fd });
+            if (res.ok) {
+              const data = await res.json();
+              if (data.text && dormantHint) {
+                dormantHint.textContent = `Heard: "${data.text}"`;
+              }
+              if (data.wake) {
+                triggerWakeUp();
+                return;
+              }
+            }
+          } catch {}
+        }
+        if (!isAwake) localWakeTimer = setTimeout(loop, 80);
+      };
+      rec.start();
+      setTimeout(() => {
+        if (rec.state !== "inactive") rec.stop();
+      }, 1400);
+    };
+
+    loop();
+  }
+
+  dormantHint?.addEventListener("click", async () => {
+    const ok = await initMic();
+    if (ok) {
+      dormantHint.textContent = 'Listening locally... say "wake up"';
+      startLocalWakeMonitor();
+    } else {
+      triggerWakeUp();
+    }
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     orb = window.createRoxyOrb(orbCanvas);
-    orb.setState("standby");
+    orb.wakeUp();
+    setTimeout(() => {
+      if (orb?.getState() === "wake") orb.setState("standby");
+    }, 1800);
     window.roxyOrb = orb;
 
     if (window.createScatterOutput && outputStage) {
@@ -646,7 +762,7 @@
         aberration: 1,
         duration: 0.9,
       });
-      showElasticOutput("ROXY at your service.", "Hold Mic/Space to talk, or toggle Hey ROXY.");
+      showElasticOutput("ROXY at your service.", "Hold Mic/Space to talk, or type below.");
     }
 
     updateClock();

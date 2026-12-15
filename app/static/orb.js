@@ -1,5 +1,6 @@
 (function () {
   const VALID_STATES = [
+    "off",
     "standby",
     "wake",
     "listening",
@@ -10,6 +11,7 @@
   ];
 
   const STATE_COLORS = {
+    off: [195, 224, 255],
     standby: [195, 224, 255],
     wake: [225, 244, 255],
     listening: [235, 248, 255],
@@ -21,10 +23,13 @@
 
   function createRoxyOrb(canvas) {
     const ctx = canvas.getContext("2d");
-    if (!ctx) return { setState() {}, setLevel() {}, getState: () => "standby" };
+    if (!ctx) return { setState() {}, setLevel() {}, wakeUp() {}, getState: () => "off" };
 
-    let currentState = "standby";
+    let currentState = "off";
     let audioLevel = 0;
+    let bootProgress = 0;
+    let bootStart = 0;
+    let isBooting = false;
 
     const particles = Array.from({ length: 280 }, () => ({
       angle: Math.random() * Math.PI * 2,
@@ -75,7 +80,26 @@
 
       const cx = cw / 2;
       const cy = ch * 0.42;
-      const baseR = Math.min(cw * 0.165, ch * 0.27);
+
+      if (isBooting) {
+        const elapsed = (now - bootStart) / 1800;
+        if (elapsed >= 1) {
+          bootProgress = 1;
+          isBooting = false;
+        } else {
+          // Smooth cubic ease-out
+          bootProgress = 1 - Math.pow(1 - elapsed, 3);
+        }
+      } else {
+        bootProgress = currentState === "off" ? 0 : 1;
+      }
+
+      if (bootProgress <= 0.005) {
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      const baseR = Math.min(cw * 0.165, ch * 0.27) * (0.08 + 0.92 * bootProgress);
 
       const speedMap = {
         standby: 0.9,
@@ -99,7 +123,7 @@
 
       const R = baseR * pulse;
       const [cr, cg, cb] = STATE_COLORS[currentState] || STATE_COLORS.standby;
-      const rgba = (a) => `rgba(${cr},${cg},${cb},${Math.min(1, a)})`;
+      const rgba = (a) => `rgba(${cr},${cg},${cb},${Math.min(1, a * bootProgress)})`;
 
       // Vertical light pillar
       ctx.save();
@@ -271,6 +295,19 @@
       });
       ctx.restore();
 
+      // Expanding formation shockwave ring during wake-up
+      if (isBooting && bootProgress < 0.95) {
+        const waveR = R * (1 + (1 - bootProgress) * 1.4);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.beginPath();
+        ctx.arc(cx, cy, waveR, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(220, 240, 255, ${(1 - bootProgress) * 0.7})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       requestAnimationFrame(draw);
     }
 
@@ -283,11 +320,25 @@
           return false;
         }
         currentState = next;
+        if (next === "off") {
+          bootProgress = 0;
+          isBooting = false;
+        }
         const stateEl = document.getElementById("console-state");
         const subEl = document.getElementById("orb-sub");
         if (stateEl) stateEl.textContent = next.toUpperCase();
         if (subEl) subEl.textContent = next === "standby" ? "AT YOUR SERVICE" : next.toUpperCase();
         return true;
+      },
+      wakeUp() {
+        currentState = "wake";
+        bootProgress = 0;
+        bootStart = performance.now();
+        isBooting = true;
+        const stateEl = document.getElementById("console-state");
+        const subEl = document.getElementById("orb-sub");
+        if (stateEl) stateEl.textContent = "WAKE";
+        if (subEl) subEl.textContent = "INITIALIZING";
       },
       setLevel(lvl) {
         audioLevel = Math.max(0, Math.min(1, lvl));
