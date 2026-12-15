@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import engine
 from app.models import ChatMessage
 from app.services.fast_intent import try_fast_intent
+from app.services.gemini import ask_gemini
 from app.services.ollama import ask_ollama
 from app.services.voice import synthesize_speech, transcribe_audio
 
@@ -42,15 +43,25 @@ async def voice_talk(audio: UploadFile = File(...)):
         recent.reverse()
         history = [{"role": m.role, "content": m.content} for m in recent]
 
-    try:
-        reply = try_fast_intent(transcript) or ask_ollama(history)
-    except Exception as e:
-        return {
-            "status": "error",
-            "transcript": transcript,
-            "error_type": type(e).__name__,
-            "reply": "My local AI engine is not responding right now.",
-        }
+    brain = "fast_intent"
+    reply = try_fast_intent(transcript)
+    if reply is None:
+        try:
+            g_res = ask_gemini(history)
+            reply = g_res.get("reply") or f"Permission required for {g_res.get('tool')}."
+            brain = "gemini"
+        except Exception:
+            try:
+                reply = ask_ollama(history)
+                brain = "ollama"
+            except Exception as e:
+                return {
+                    "status": "error",
+                    "brain": "none",
+                    "transcript": transcript,
+                    "error_type": type(e).__name__,
+                    "reply": "Neither Gemini nor my local AI engine is responding right now.",
+                }
 
     with Session(engine) as session:
         session.add(ChatMessage(role="assistant", content=reply))
@@ -61,6 +72,7 @@ async def voice_talk(audio: UploadFile = File(...)):
 
     return {
         "status": "ok",
+        "brain": brain,
         "transcript": transcript,
         "reply": reply,
         "audio_wav_b64": audio_b64,

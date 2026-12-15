@@ -140,6 +140,10 @@
 </div>
 
 <div id="notice"></div>
+<div id="confirmBox" style="display:none;position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:3;gap:10px;align-items:center;">
+  <button type="button" id="confirmYes" style="background:#000;border:1px solid #4a4;color:#ececec;padding:6px 16px;border-radius:16px;cursor:pointer;font-size:11px;letter-spacing:.15em;">YES</button>
+  <button type="button" id="confirmNo" style="background:#000;border:1px solid #a44;color:#ececec;padding:6px 16px;border-radius:16px;cursor:pointer;font-size:11px;letter-spacing:.15em;">NO</button>
+</div>
 <div id="reply"></div>
 <div id="transcript"></div>
 <div class="state" id="state">STANDBY</div>
@@ -790,6 +794,28 @@ form.addEventListener('submit', async e => {
     const answer = data.reply || 'No response.';
     showReply(answer);
     addLog(answer, 'roxy');
+
+    if (data.status === 'pending_confirmation' && data.action_id) {
+      const box = document.getElementById('confirmBox');
+      const yesBtn = document.getElementById('confirmYes');
+      const noBtn = document.getElementById('confirmNo');
+      box.style.display = 'flex';
+      const sendConfirm = async (ans) => {
+        box.style.display = 'none';
+        const cr = await fetch('/api/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action_id: data.action_id, answer: ans })
+        });
+        const cd = await cr.json();
+        showReply(cd.reply || 'Done.');
+        addLog(cd.reply || ans, 'confirm');
+        setState('standby');
+      };
+      yesBtn.onclick = () => sendConfirm('yes');
+      noBtn.onclick = () => sendConfirm('no');
+      return;
+    }
 
     if (data.status === 'ok') {
       setState('speaking');

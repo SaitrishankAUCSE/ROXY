@@ -141,3 +141,12 @@ def search_chrome(query: str) -> dict:
         return {"ok": False, "message": "Search query cannot be empty."}
     encoded = urllib.parse.quote_plus(q)
     return open_url(f"https://www.google.com/search?q={encoded}")
+
+
+def send_whatsapp(number: str, text: str) -> dict:
+    digits = "".join(ch for ch in (number or "") if ch.isdigit())
+    msg = (text or "").strip()
+    if not digits or not msg:
+        return {"ok": False, "message": "Phone number and message text are required."}
+    encoded = urllib.parse.quote(msg)
+    return open_url(f"https://wa.me/{digits}?text={encoded}")
