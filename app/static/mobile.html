@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ROXY Mobile</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: #020305;
+      color: #e6eef8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(185, 212, 240, 0.14);
+      padding-bottom: 10px;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #7f8d9f;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34c759;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 16px 0;
+    }
+    .orb {
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #1c2432 0%, #05070a 65%, #020305 100%);
+      border: 1.5px solid rgba(195, 224, 255, 0.55);
+      box-shadow: 0 0 36px rgba(175, 208, 240, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .orb-title { font-size: 16px; letter-spacing: 0.3em; padding-left: 0.3em; }
+    .orb-state { font-size: 10px; letter-spacing: 0.18em; color: #9db2c9; margin-top: 4px; }
+    .reply {
+      max-width: 92vw;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 44px;
+      color: #dce7f5;
+    }
+    .pair-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(10, 14, 21, 0.86);
+      border: 1px solid rgba(185, 212, 240, 0.24);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pair-card h2 {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: #b7c6d8;
+    }
+    .pair-card input,
+    .chat-form input {
+      background: #05070b;
+      border: 1px solid rgba(185, 212, 240, 0.22);
+      color: #e6eef8;
+      padding: 10px 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    button {
+      background: #141c28;
+      border: 1px solid rgba(195, 224, 255, 0.35);
+      color: #f3f7fc;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chat-form {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+    .chat-form input { flex: 1; }
+    .note {
+      font-size: 11px;
+      color: #7f8d9f;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>R O X Y</div>
+    <div class="status"><span class="dot"></span><span id="mobile-dev">MOBILE</span></div>
+  </header>
+
+  <main>
+    <div class="orb" id="mobile-orb">
+      <div class="orb-title">ROXY</div>
+      <div class="orb-state" id="mobile-state">STANDBY</div>
+    </div>
+
+    <div class="reply" id="mobile-reply">Pair your iPhone to begin.</div>
+
+    <form class="pair-card" id="pair-form">
+      <h2>PAIR IPHONE</h2>
+      <input id="device-name" type="text" value="iPhone" placeholder="Device name" required />
+      <input id="pair-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit pairing code" required />
+      <button type="submit">Pair Device</button>
+    </form>
+  </main>
+
+  <div>
+    <form class="chat-form hidden" id="chat-form">
+      <input id="chat-input" type="text" placeholder="Ask ROXY..." />
+      <button type="button" id="unpair-btn">Reset</button>
+      <button type="submit">Send</button>
+    </form>
+    <div class="note">
+      Note: iPhone browsers cannot listen in the background for "Hey ROXY". Tap Send to talk.
+    </div>
+  </div>
+
+  <script src="/static/mobile.js"></script>
+</body>
+</html>

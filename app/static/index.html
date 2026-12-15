@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROXY | Personal Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">R O X Y</span>
+      <span class="divider">|</span>
+      <span class="subtitle">PERSONAL ASSISTANT</span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-dot" id="top-dot"></span>
+      <span id="top-status">CHECKING</span>
+      <span class="divider">|</span>
+      <span id="clock-time">--:--:--</span>
+      <span class="divider">|</span>
+      <span id="clock-date">-- --- ----</span>
+      <div class="window-controls" aria-hidden="true">
+        <span>&#8211;</span>
+        <span>&#9633;</span>
+        <span>&#215;</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="hud-grid">
+    <!-- Left Column -->
+    <aside class="hud-col left-col">
+      <section class="hud-card">
+        <h2 class="card-title">SYSTEM STATUS</h2>
+        <div class="sparkline-box" aria-label="System sparkline">
+          <canvas class="mini-chart" id="cpu-chart" width="240" height="48"></canvas>
+        </div>
+        <div class="stat-list">
+          <div class="stat-row">
+            <span>CPU Usage</span>
+            <span class="stat-val" id="stat-cpu">—</span>
+          </div>
+          <div class="stat-row">
+            <span>RAM Usage</span>
+            <span class="stat-val" id="stat-ram">—</span>
+          </div>
+          <div class="stat-row">
+            <span>Disk Usage</span>
+            <span class="stat-val" id="stat-disk">—</span>
+          </div>
+          <div class="stat-row">
+            <span>Network</span>
+            <span class="stat-val" id="stat-network">—</span>
+          </div>
+          <div class="stat-row">
+            <span>Battery</span>
+            <span class="stat-val" id="stat-battery">—</span>
+          </div>
+        </div>
+        <div class="battery-bar">
+          <div class="battery-fill" id="battery-fill"></div>
+        </div>
+      </section>
+
+      <section class="hud-card">
+        <h2 class="card-title">CONNECTED DEVICES</h2>
+        <div class="stat-list">
+          <div class="stat-row">
+            <span class="row-label">
+              <svg class="hud-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Windows PC
+            </span>
+            <span class="stat-val" id="dev-pc">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="row-label">
+              <svg class="hud-icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg>
+              iPhone
+            </span>
+            <span class="stat-val">
+              <span class="muted" id="dev-iphone">Not paired</span>
+              <button class="hud-mini-btn" id="pair-iphone-btn" type="button" style="padding:2px 6px;font-size:10px;">Pair</button>
+            </span>
+          </div>
+          <div class="stat-row">
+            <span class="row-label">
+              <svg class="hud-icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              Microphone
+            </span>
+            <span class="stat-val muted" id="dev-mic">Not checked</span>
+          </div>
+          <div class="stat-row">
+            <span class="row-label">
+              <svg class="hud-icon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              Speakers
+            </span>
+            <span class="stat-val muted" id="dev-speakers">Not checked</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="hud-card">
+        <h2 class="card-title">AI CORE</h2>
+        <div class="stat-list">
+          <div class="stat-row">
+            <span>Model</span>
+            <span class="stat-val" id="ai-model">—</span>
+          </div>
+          <div class="stat-row">
+            <span>Memory</span>
+            <span class="stat-val" id="ai-memory">—</span>
+          </div>
+          <div class="stat-row">
+            <span>Status</span>
+            <span class="stat-val">
+              <span class="mini-dot" id="ai-dot"></span>
+              <span id="ai-status">—</span>
+            </span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Stage -->
+    <section class="center-stage">
+      <div class="orb-container">
+        <canvas id="orb-canvas"></canvas>
+        <div class="orb-overlay">
+          <div class="orb-title">R O X Y</div>
+          <div class="orb-sub" id="orb-sub">AT YOUR SERVICE</div>
+          <div class="orb-line"></div>
+        </div>
+      </div>
+
+      <div class="output-stage" id="output-stage" aria-live="polite"></div>
+
+      <div class="voice-console">
+        <button class="mic-btn" id="mic-btn" type="button" title="Click or press Space to talk" aria-label="Toggle microphone">
+          <span class="mic-outer-ring"></span>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+            <line x1="8" y1="22" x2="16" y2="22" />
+          </svg>
+        </button>
+
+        <div class="console-box">
+          <div class="console-state" id="console-state">STANDBY</div>
+          <canvas class="wave-canvas" id="wave-canvas" width="460" height="32"></canvas>
+          <div class="console-caption" id="console-caption">
+            Type a command below (AI chat connects in Phase 5)
+          </div>
+          <form class="console-input-row" id="prompt-form" autocomplete="off">
+            <input id="prompt-input" type="text" placeholder="Type a command for ROXY..." aria-label="Type a command for ROXY" />
+            <button class="hud-mini-btn" id="send-btn" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column -->
+    <aside class="hud-col right-col">
+      <section class="hud-card">
+        <h2 class="card-title">QUICK ACTIONS</h2>
+        <div class="actions-list">
+          <button class="action-btn" data-action="open_browser" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              Open Browser
+            </span>
+          </button>
+          <button class="action-btn" data-action="open_files" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Open Files
+            </span>
+          </button>
+          <button class="action-btn" data-action="system_settings" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.72 0-1.25.4-1.51 1z"/></svg>
+              System Settings
+            </span>
+          </button>
+          <button class="action-btn" data-action="check_updates" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Check Updates
+            </span>
+          </button>
+          <button class="action-btn" data-action="show_desktop" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              Show Desktop
+            </span>
+          </button>
+          <button class="action-btn danger" data-action="shutdown_pc" type="button">
+            <span class="action-left">
+              <svg class="hud-icon" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              Shutdown PC
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="hud-card activity-card">
+        <h2 class="card-title">RECENT ACTIVITY</h2>
+        <ul class="activity-list" id="activity-list">
+          <li class="muted">No activity yet</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <svg class="circuit-bg" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 70 H190 L225 45 H340" />
+    <path d="M0 82 H150 L185 60 H260" />
+    <path d="M1100 45 H1215 L1250 70 H1440" />
+    <path d="M1180 60 H1255 L1290 82 H1440" />
+  </svg>
+
+  <script src="/static/orb.js"></script>
+  <script src="/static/scatter-text.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
